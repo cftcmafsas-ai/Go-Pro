@@ -188,4 +188,4 @@ db.collection('data/users/'+UID).onSnapshot(s=>{const have={};s.docs.forEach(d=>
 M.forEach(m=>{if(!have[m.id]&&(S('d:'+m.id)||[]).length)push(m.id)});cloud='☁️ synchronisé';if(view==='home')render();else cl()},()=>{cloud='☁️ hors ligne';cl()})}catch(e){}})();
 let ok=false;try{ok=!!sessionStorage.getItem('ok')}catch(e){}
 if((S('pin')||S('fid'))&&!ok){lock()}else render();
-</script></body></html>
+</script><script type="module" src="assets/i18n.js"></script></body></html>
