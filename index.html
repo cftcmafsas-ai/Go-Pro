@@ -39,19 +39,26 @@ footer{text-align:center;color:var(--mu);font-size:14px;padding:26px 16px}
 @media(max-width:640px){.brand-header{gap:10px;padding:9px 12px}.brand-mark{width:66px;height:58px;flex-basis:66px;border-radius:20px;clip-path:inset(0 round 20px)}.brand-mark img{max-width:66px;max-height:58px;border-radius:20px;clip-path:inset(0 round 20px)}.brand-lotus{width:48px;height:48px}}
 </style><style id="cross-site-navigation-style">#cross-site-navigation{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 18px;background:#f0f8f9;border-bottom:1px solid #cde4e6;font-family:system-ui,sans-serif}#cross-site-navigation span{font-size:12px;color:#536c75;margin-right:6px}#cross-site-navigation a{padding:9px 14px;border:1px solid #b2d8dd;border-radius:9px;color:#126b78;background:#fff;font-size:14px;font-weight:600;text-decoration:none}#cross-site-navigation a:hover{background:#dff2f3}@media print{#cross-site-navigation{display:none}}</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script><script>
 window.MON_UNIVERS_SSO_READY=(async()=>{
- const params=new URLSearchParams(location.hash.slice(1)),tokenHash=params.get('token_hash');
- if(!tokenHash||params.get('type')!=='magiclink')return null;
- history.replaceState(null,'',location.pathname+location.search);
  const central=window.supabase.createClient('https://lsvfgknxxbhpsgptfxwt.supabase.co','sb_publishable_EOu9Iteyr3zDCkWOMGzSUA_-6SM04ZM',{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- window.addEventListener('message',async event=>{
-  let host='';try{host=new URL(event.origin).hostname.replace(/^www\./,'')}catch{return}
+ let signoutTask=null;
+ const clearCentralSession=()=>{if(!signoutTask)signoutTask=central.auth.signOut({scope:'local'}).catch(error=>console.warn('Déconnexion centrale GoPro',error)).finally(()=>{signoutTask=null});return signoutTask;};
+ const signoutChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('mu-central-signout-v1'):null;
+ signoutChannel?.addEventListener('message',event=>{if(event.data?.type==='MU_CENTRAL_SIGNOUT')clearCentralSession();});
+ window.addEventListener('message',event=>{
+  let host='';try{host=new URL(event.origin).hostname.replace(/^www\\./,'')}catch{return}
   if(host!=='mon-univers.rodolphetorrestirado.com'||event.source!==window.parent||event.data?.type!=='MU_CENTRAL_SIGNOUT')return;
-  try{await central.auth.signOut({scope:'local'})}catch(error){console.warn('Déconnexion centrale GoPro',error)}
+  signoutChannel?.postMessage({type:'MU_CENTRAL_SIGNOUT'});
+  clearCentralSession();
  });
- const {error}=await central.auth.verifyOtp({token_hash:tokenHash,type:'magiclink'});
- if(error)throw error;
+ const params=new URLSearchParams(location.hash.slice(1)),tokenHash=params.get('token_hash');
+ if(tokenHash&&params.get('type')==='magiclink'){
+  history.replaceState(null,'',location.pathname+location.search);
+  const {error}=await central.auth.verifyOtp({token_hash:tokenHash,type:'magiclink'});
+  if(error)throw error;
+ }
  const {data:userData,error:userError}=await central.auth.getUser();
- if(userError||!userData.user)throw new Error('Session Mon Univers invalide.');
+ if(userError)throw userError;
+ if(!userData.user)return null;
  const {data:access,error:accessError}=await central.from('app_access').select('access_level,managed_apps!inner(slug)').eq('user_id',userData.user.id).eq('managed_apps.slug','go-pro').maybeSingle();
  if(accessError)throw accessError;
  if(!access||!['admin','user','viewer'].includes(access.access_level))throw new Error('Accès GoPro non autorisé dans Mon Univers.');
