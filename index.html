@@ -65,7 +65,7 @@ window.MON_UNIVERS_SSO_READY=(async()=>{
    else if(data.type==='MU_CENTRAL_APP_SESSION_ERROR')finish(null);
   };
   window.addEventListener('message',listener);
-  const timer=setTimeout(()=>finish(null),7000);
+  const timer=setTimeout(()=>finish(null),18000);
   window.parent.postMessage({type:'MU_CENTRAL_APP_SESSION_REQUEST',nonce,app:'go-pro'},parentOrigin);
  });
 }
@@ -841,4 +841,11 @@ html body #contact.gopro-contact-final-v4 a.gopro-contact-final-link>b{
 <script type="module" src="assets/i18n.js"></script>
 
 <script src="/assets/universal-actions.js?v=20261213-1" defer></script>
+<style id="gopro-embedded-page-scroll-fix">
+html{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;scroll-behavior:auto!important}
+body{height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;overflow-y:visible!important;overflow-x:hidden!important}
+body>header,body>nav,body>section,body>main,body>footer{max-height:none!important;overflow:visible!important}
+.project-section,.gopro-intro,.gopro-creative-section,.gopro-contact-final-v4{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+#nuage,#ma-gestion-web,#esprit-creatif,#contact{scroll-margin-top:82px}
+</style>
 </body></html>
