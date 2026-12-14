@@ -39,56 +39,64 @@ footer{text-align:center;color:var(--mu);font-size:14px;padding:26px 16px}
 @media(max-width:640px){.brand-header{gap:10px;padding:9px 12px}.brand-mark{width:66px;height:58px;flex-basis:66px;border-radius:20px;clip-path:inset(0 round 20px)}.brand-mark img{max-width:66px;max-height:58px;border-radius:20px;clip-path:inset(0 round 20px)}.brand-lotus{width:48px;height:48px}}
 </style><style id="cross-site-navigation-style">#cross-site-navigation{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 18px;background:#f0f8f9;border-bottom:1px solid #cde4e6;font-family:system-ui,sans-serif}#cross-site-navigation span{font-size:12px;color:#536c75;margin-right:6px}#cross-site-navigation a{padding:9px 14px;border:1px solid #b2d8dd;border-radius:9px;color:#126b78;background:#fff;font-size:14px;font-weight:600;text-decoration:none}#cross-site-navigation a:hover{background:#dff2f3}@media print{#cross-site-navigation{display:none}}</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script><script>
 window.MON_UNIVERS_SSO_READY=(async()=>{
- const central=window.supabase.createClient('https://lsvfgknxxbhpsgptfxwt.supabase.co','sb_publishable_EOu9Iteyr3zDCkWOMGzSUA_-6SM04ZM',{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const central=window.supabase.createClient('https://lsvfgknxxbhpsgptfxwt.supabase.co','sb_publishable_EOu9Iteyr3zDCkWOMGzSUA_-6SM04ZM',{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+ const trustedParentOrigins=['https://mon-univers.rodolphetorrestirado.com','https://www.mon-univers.rodolphetorrestirado.com'];
  let signoutTask=null;
- const clearCentralSession=()=>{if(!signoutTask)signoutTask=central.auth.signOut({scope:'local'}).catch(error=>console.warn('Déconnexion centrale GoPro',error)).finally(()=>{signoutTask=null});return signoutTask;};
+ const clearCentralSession=()=>{if(!signoutTask)signoutTask=central.auth.signOut({scope:'local'}).catch(error=>console.warn('Déconnexion centrale GoPro',error)).finally(()=>{signoutTask=null;});return signoutTask;};
  const signoutChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('mu-central-signout-v1'):null;
  signoutChannel?.addEventListener('message',event=>{if(event.data?.type==='MU_CENTRAL_SIGNOUT')clearCentralSession();});
  window.addEventListener('message',event=>{
-  let host='';try{host=new URL(event.origin).hostname.replace(/^www\./,'')}catch{return}
-  if(!['univers.rodolphetorrestirado.com'].includes(host)||event.source!==window.parent||event.data?.type!=='MU_CENTRAL_SIGNOUT')return;
-  signoutChannel?.postMessage({type:'MU_CENTRAL_SIGNOUT'});
-  clearCentralSession();
+  if(!trustedParentOrigins.includes(event.origin)||event.source!==window.parent||event.data?.type!=='MU_CENTRAL_SIGNOUT')return;
+  signoutChannel?.postMessage({type:'MU_CENTRAL_SIGNOUT'});clearCentralSession();
  });
  async function requestCentralAppSession(){
- if(window.parent===window)return null;
- let parentOrigin='';try{parentOrigin=new URL(document.referrer).origin;}catch{}
- if(!['https://univers.rodolphetorrestirado.com','https://www.univers.rodolphetorrestirado.com'].includes(parentOrigin))return null;
- const nonce=crypto.randomUUID();
- return await new Promise(resolve=>{
-  let settled=false;
-  const finish=value=>{if(settled)return;settled=true;clearTimeout(timer);window.removeEventListener('message',listener);resolve(value);};
-  const listener=event=>{
-   if(event.source!==window.parent||event.origin!==parentOrigin)return;
-   const data=event.data||{};if(data.nonce!==nonce)return;
-   if(data.type==='MU_CENTRAL_APP_SESSION_RESPONSE'&&data.app==='go-pro'&&data.token_hash&&data.otp_type==='magiclink')finish(data.token_hash);
-   else if(data.type==='MU_CENTRAL_APP_SESSION_ERROR')finish(null);
-  };
-  window.addEventListener('message',listener);
-  const timer=setTimeout(()=>finish(null),18000);
-  window.parent.postMessage({type:'MU_CENTRAL_APP_SESSION_REQUEST',nonce,app:'go-pro'},parentOrigin);
- });
-}
- const params=new URLSearchParams(location.hash.slice(1));
- let tokenHash=params.get('token_hash');
- if(!(tokenHash&&params.get('type')==='magiclink'))tokenHash=await requestCentralAppSession();
- if(tokenHash){
-  history.replaceState(null,'',location.pathname+location.search);
-  const {error}=await central.auth.verifyOtp({token_hash:tokenHash,type:'magiclink'});
-  if(error)throw error;
+  if(window.parent===window)return null;
+  let parentOrigin='';try{parentOrigin=new URL(document.referrer).origin;}catch{return null;}
+  if(!trustedParentOrigins.includes(parentOrigin))return null;
+  const nonce=window.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2);
+  return await new Promise(resolve=>{
+   let settled=false;
+   const finish=value=>{if(settled)return;settled=true;window.removeEventListener('message',listener);resolve(value);};
+   const listener=event=>{
+    if(event.source!==window.parent||event.origin!==parentOrigin)return;
+    const data=event.data||{};if(data.nonce!==nonce||data.app!=='go-pro')return;
+    if(data.type==='MU_CENTRAL_APP_SESSION_RESPONSE'&&data.session?.access_token&&data.session?.refresh_token)finish(data.session);
+    else if(data.type==='MU_CENTRAL_APP_SESSION_ERROR')finish(null);
+   };
+   window.addEventListener('message',listener);
+   window.parent.postMessage({type:'MU_CENTRAL_APP_SESSION_REQUEST',nonce,app:'go-pro'},parentOrigin);
+  });
  }
- const {data:sessionData,error:sessionError}=await central.auth.getSession();
- if(sessionError)throw sessionError;
- if(!sessionData.session?.user)return null;
- const {data:userData,error:userError}=await central.auth.getUser();
- if(userError)throw userError;
- if(!userData.user)return null;
+ const params=new URLSearchParams(location.hash.slice(1));
+ const tokenHash=params.get('token_hash');
+ if(tokenHash&&params.get('type')==='magiclink'){
+  history.replaceState(null,'',location.pathname+location.search);
+  const {error}=await central.auth.verifyOtp({token_hash:tokenHash,type:'magiclink'});if(error)throw error;
+ }else{
+  const transferred=await requestCentralAppSession();
+  if(transferred?.access_token&&transferred?.refresh_token){
+   const {error}=await central.auth.setSession({access_token:transferred.access_token,refresh_token:transferred.refresh_token});if(error)throw error;
+  }
+ }
+ const {data:sessionData,error:sessionError}=await central.auth.getSession();if(sessionError)throw sessionError;
+ if(!sessionData.session?.user)throw new Error('Ouvre GoPro depuis Mon Univers pour retrouver ta session centrale.');
+ const {data:userData,error:userError}=await central.auth.getUser();if(userError)throw userError;
+ if(!userData.user)throw new Error('La session centrale Mon Univers est absente.');
  const {data:access,error:accessError}=await central.from('app_access').select('access_level,managed_apps!inner(slug)').eq('user_id',userData.user.id).eq('managed_apps.slug','go-pro').maybeSingle();
  if(accessError)throw accessError;
  if(!access||!['admin','user','viewer'].includes(access.access_level))throw new Error('Accès GoPro non autorisé dans Mon Univers.');
  window.dispatchEvent(new CustomEvent('mon-univers-ready',{detail:{user:userData.user,access:access.access_level}}));
  return userData.user;
-})().catch(error=>{console.error('Connexion Mon Univers :',error);document.body.insertAdjacentHTML('afterbegin','<p role="alert" style="position:fixed;z-index:99999;top:12px;left:12px;right:12px;padding:14px;background:#fff0f0;color:#7a1820;border-radius:12px">Connexion Mon Univers non finalisée : '+String(error.message||error).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</p>');throw error;});</script>
+})().catch(error=>{
+ console.error('Session centrale GoPro :',error);
+ if(document.body&&!document.getElementById('mu-gopro-session-error')){
+  const notice=document.createElement('p');notice.id='mu-gopro-session-error';notice.setAttribute('role','alert');
+  notice.style.cssText='position:fixed;z-index:99999;top:12px;left:12px;right:12px;padding:14px;background:#fff0f0;color:#7a1820;border-radius:12px';
+  notice.textContent='Impossible de récupérer la session centrale : '+String(error.message||error);
+  document.body.append(notice);
+ }
+ throw error;
+});</script>
 <style>
 .color-system{max-width:760px;margin:28px auto;padding:22px;background:var(--card);border:1px solid var(--bd);border-radius:20px}
 .color-system h2{margin:0 0 8px}
