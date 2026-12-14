@@ -1,45 +1,35 @@
 (function(){
-  function setup(){
-    var login='https://mon-univers.rodolphetorrestirado.com/?connexion=1';
-    var signup='https://mon-univers.rodolphetorrestirado.com/';
-    var access=document.getElementById('acces');
-    if(access){
-      access.innerHTML='<h2>Votre espace GoPro</h2><p class="sub">Retrouvez vos services et vos outils professionnels GoPro.</p><div class="box bp-access-card"><p>Accédez à votre espace professionnel GoPro.</p><p><a class="btn" href="https://mon-univers.rodolphetorrestirado.com/applications.html">Se connecter</a></p><p class="sub"></p></div>';
-    }
-    var hero=document.getElementById('accueil');
-    if(hero)hero.querySelectorAll('a[href="#acces"]').forEach(function(a){a.href=login;a.textContent='Se connecter à Mon Univers';});
-    var app=document.getElementById('app');
-    if(app){
-      var heading=app.querySelector('h2');if(heading)heading.textContent='GoPro · votre espace professionnel';
-      var note=app.querySelector('.box > p.sub');
-      if(note)note.textContent='Connectez-vous pour accéder à votre espace GoPro.';
-    }
-    var toggle=document.getElementById('account-toggle');
-    var modal=document.getElementById('account-modal');
-    var card=modal?.querySelector('.modal-card');
-    if(toggle){toggle.setAttribute('aria-label','Ouvrir Mon espace GoPro');toggle.setAttribute('aria-controls','account-modal');}
-    if(card){
-      card.setAttribute('aria-label','Mon espace GoPro');
-      var close=card.querySelector('[data-close-account]');
-      var title=document.createElement('h2');title.id='bp-espace-title';title.textContent='Mon espace GoPro';
-      var intro=document.createElement('p');intro.textContent='Bienvenue dans votre espace GoPro.';
-      var help=document.createElement('p');help.textContent='Utilisez votre accès habituel pour continuer.';
-      var links=document.createElement('div');links.className='bp-portal-links';
-      var signIn=document.createElement('a');signIn.className='btn';signIn.href=login;signIn.textContent='Se connecter';
-      var caption=document.createElement('p');caption.textContent='';
-      var signUp=document.createElement('a');signUp.className='btn bp-signup';signUp.href=signup;signUp.textContent='Créer ou gérer mon compte';
-      links.append(signIn,caption,signUp);
-      var note=document.createElement('p');note.className='sub';note.textContent='Pour créer ou gérer votre compte, ouvrez la page dédiée.';
-      card.replaceChildren();if(close)card.append(close);card.append(title,intro,help,links,note);
-      card.setAttribute('aria-labelledby',title.id);
-      if(toggle){
-        toggle.addEventListener('click',function(){if(modal.classList.contains('open')){var first=card.querySelector('a');if(first)first.focus();}});
-        modal.querySelectorAll('[data-close-account]').forEach(function(b){b.addEventListener('click',function(){toggle.focus();});});
-      }
-    }
-    var style=document.createElement('style');style.id='gopro-gestion-portal';
-    style.textContent='.bp-access-card{text-align:center}.bp-portal-links{display:flex;flex-direction:column;gap:12px;margin:24px 0}.bp-portal-links .btn{display:block;text-align:center;font-size:15px;padding:12px 16px}.bp-portal-links p{margin:0;text-align:center;font-size:14px}.bp-portal-links .bp-signup{background:var(--site-soft,var(--p1))!important}.modal-card .sub{font-size:13px;line-height:1.5}.modal-card #bp-espace-title{padding-right:32px}';
-    document.head.appendChild(style);
+ "use strict";
+ function setup(){
+  var access=document.getElementById("acces");
+  if(access){
+   access.innerHTML='<h2>Votre espace GoPro</h2><p class="sub">GoPro fait partie de Univers. Votre connexion centrale est utilisée automatiquement.</p><div class="box bp-access-card"><p>Ouvrez directement les outils GoPro depuis le Centre de pilotage Univers. Aucune connexion supplémentaire n’est nécessaire.</p></div>';
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+  var hero=document.getElementById("accueil");
+  if(hero)hero.querySelectorAll('a[href="#acces"]').forEach(function(a){a.href="#app";a.textContent="Accéder à mon espace GoPro";});
+  var app=document.getElementById("app");
+  if(app){
+   var heading=app.querySelector("h2");if(heading)heading.textContent="GoPro · votre espace professionnel";
+   var note=app.querySelector(".box > p.sub");
+   if(note)note.textContent="Votre session Univers est déjà utilisée pour ouvrir cet espace.";
+  }
+  var toggle=document.getElementById("account-toggle");
+  var modal=document.getElementById("account-modal");
+  var card=modal&&modal.querySelector(".modal-card");
+  if(toggle){toggle.setAttribute("aria-label","Informations sur mon espace GoPro");toggle.setAttribute("aria-controls","account-modal");}
+  if(card){
+   var close=card.querySelector("[data-close-account]");
+   var title=document.createElement("h2");title.id="bp-espace-title";title.textContent="Mon espace GoPro";
+   var intro=document.createElement("p");intro.textContent="GoPro est intégré à Univers et utilise automatiquement votre session centrale.";
+   var help=document.createElement("p");help.textContent="Ouvrez les outils directement depuis le Centre de pilotage. Aucun compte GoPro séparé n’est nécessaire.";
+   card.replaceChildren();if(close)card.append(close);card.append(title,intro,help);
+   card.setAttribute("aria-labelledby",title.id);
+   if(toggle)toggle.addEventListener("click",function(){if(modal.classList.contains("open"))title.focus();});
+   modal.querySelectorAll("[data-close-account]").forEach(function(b){b.addEventListener("click",function(){toggle&&toggle.focus();});});
+  }
+  var style=document.createElement("style");style.id="gopro-gestion-portal";
+  style.textContent=".bp-access-card{text-align:center}.modal-card #bp-espace-title{padding-right:32px}.modal-card p{line-height:1.6}";
+  document.head.appendChild(style);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup,{once:true});else setup();
 })();
